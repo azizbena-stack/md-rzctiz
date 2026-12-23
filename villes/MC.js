@@ -1,0 +1,1 @@
+VILLES("MC",[["Monaco",43.7372,7.4215,"Europe/Monaco"],["Monte-Carlo",43.7398,7.4273,"Europe/Monaco"],["La Condamine",43.7344,7.4202,"Europe/Monaco"],["La Rousse",43.7475,7.4314,"Europe/Monaco"],["Jardin Exotique",43.7305,7.414,"Europe/Monaco"]]);

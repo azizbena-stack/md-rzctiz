@@ -1,0 +1,1 @@
+VILLES("GS",[["Grytviken",-54.2811,-36.5092,"Atlantic/South_Georgia"]]);

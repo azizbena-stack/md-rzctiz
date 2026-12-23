@@ -1,0 +1,1 @@
+VILLES("MO",[["Macau",22.2006,113.5461,"Asia/Macau"],["Taipa",22.1558,113.5569,"Asia/Macau"],["Sé",22.1909,113.5473,"Asia/Macau"],["Luhuan",22.1181,113.5519,"Asia/Macau"],["Jiu’ao",22.1331,113.5814,"Asia/Macau"],["Cotai",22.1408,113.5631,"Asia/Macau"]]);

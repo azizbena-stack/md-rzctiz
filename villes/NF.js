@@ -1,0 +1,1 @@
+VILLES("NF",[["Kingston",-29.0546,167.9663,"Pacific/Norfolk"]]);

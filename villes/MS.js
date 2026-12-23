@@ -1,0 +1,1 @@
+VILLES("MS",[["Plymouth",16.7055,-62.2129,"America/Montserrat"],["Brades",16.7918,-62.2106,"America/Montserrat"],["Saint Peters",16.7727,-62.2173,"America/Montserrat"],["Lookout",16.7938,-62.1836,"America/Montserrat"]]);

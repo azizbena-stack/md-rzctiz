@@ -1,0 +1,1 @@
+VILLES("NU",[["Alofi",-19.0529,-169.9196,"Pacific/Niue"]]);
