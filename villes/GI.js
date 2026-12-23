@@ -1,0 +1,1 @@
+VILLES("GI",[["Gibraltar",36.1447,-5.3526,"Europe/Gibraltar"],["Reclamation Areas",36.144,-5.3569,"Europe/Gibraltar"],["South District",36.114,-5.3466,"Europe/Gibraltar"],["Town Area",36.1219,-5.3489,"Europe/Gibraltar"],["Catalan Bay",36.1396,-5.3416,"Europe/Gibraltar"]]);

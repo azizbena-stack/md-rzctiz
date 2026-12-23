@@ -1,0 +1,1 @@
+VILLES("CK",[["Avarua",-21.2075,-159.7755,"Pacific/Rarotonga"],["Matavera",-21.2244,-159.7333,"Pacific/Rarotonga"]]);

@@ -1,0 +1,1 @@
+VILLES("CC",[["West Island",-12.1568,96.8225,"Indian/Cocos"]]);
