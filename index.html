@@ -79,6 +79,8 @@ nav button[aria-selected=true]{box-shadow:none;background:#dfbf861f}
 .signeTete{display:grid;grid-template-columns:104px 1fr;gap:4px 16px;align-items:center}.signeTete>p{grid-column:1/-1;color:var(--ink);font-size:1.05rem;margin:8px 0 0}.signeTete h2{margin:0}.signeTete .luneJour{width:104px;height:104px;display:block}.signeTete .quiet{margin:2px 0}
 .large{width:100%;margin-top:4px}
 .moisLune{display:grid;grid-template-columns:repeat(7,1fr);gap:7px 2px;text-align:center;font-size:.72rem}.moisLune .luneJour{width:30px;height:30px;display:block;margin:0 auto 1px}.moisLune>div{border-radius:10px;padding:4px 0}.moisLune .ici{background:#dfbf8624;box-shadow:inset 0 0 0 1px var(--gold)}.moisLune div small{display:block;color:var(--gold)}
+.choix{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.choix button{padding:8px 13px}.choix [aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.serre{margin:4px 0 0}#accord h3{margin-bottom:0}#accord .serre{margin-bottom:14px}.centre{text-align:center}.duoSignes{display:flex;justify-content:center;gap:26px;margin:16px 0 0}.duoSignes b{font:400 3rem/1 Georgia,serif}[data-palette=clair] .duoSignes b{color:var(--gold)!important}
 </style></head><body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <div class="planets" aria-hidden="true"><canvas class="fondSaturne" data-fond="6"></canvas><canvas class="fondSoleil" data-fond="0"></canvas><canvas class="fondJupiter" data-fond="5"></canvas><canvas class="fondNeptune" data-fond="8"></canvas><canvas class="fondMars" data-fond="4"></canvas><div class="zodiacSky"></div></div>
@@ -1151,6 +1153,7 @@ function P(e) {
 }
 const T = "astra.observatoire.v1";
 let D = {},
+  proches = [],
   E = !1,
   I = null,
   N = null,
@@ -1175,6 +1178,9 @@ try {
     (G = !!e.example),
     (K = L(I))),
     P(e?.partner) && ((N = e.partner), (Q = L(N))));
+  proches = Array.isArray(e?.proches) ? e.proches.filter(P).slice(0, 12) : [];
+  if (N && !proches.some((x) => JSON.stringify(x) === JSON.stringify(N)))
+    proches.unshift(N);
 } catch {}
 function F() {
   try {
@@ -1184,6 +1190,7 @@ function F() {
           JSON.stringify({
             profile: I,
             partner: N,
+            proches,
             example: G,
             natal: K,
             other: Q,
@@ -1496,7 +1503,7 @@ const te = [
     reglages: "⚙",
   },
   // Onglets lisibles sans thème de naissance
-  libres = ["signes", "transits"];
+  libres = ["signes", "transits", "synastrie"];
 let ue = I ? "jour" : "intro",
   ce = "intro",
   de = 0,
@@ -1589,7 +1596,7 @@ function Ae(a, t, i = !1) {
   )}<div class="platefoot"><span>${J(we(t))}</span><span>${O(new Date(t.date + "T12:00"), { day: "numeric", month: "short", year: "numeric" })} · ${t.unknown ? "midi estimé" : t.time.replace(":", " h ")}</span></div></section>`;
 }
 function ye() {
-  return `<div class="intro"><h1>Ton ciel de naissance</h1><p class="sub">Une carte pour lire tes astres,<br>de leurs positions calculées aux transits du jour.</p></div>${Ae(L(C), C, !0)}<div class="stack">${be("Explorer la démo", "demo", "primary")}${he("Créer mon thème", "naissance")}${he("Horoscope des 12 signes", "signes")}${he("Calendrier du ciel", "transits")}</div><p class="note intro">Positions calculées sur ton appareil et contrôlées avec un moteur astronomique indépendant.</p>`;
+  return `<div class="intro"><h1>Ton ciel de naissance</h1><p class="sub">Une carte pour lire tes astres,<br>de leurs positions calculées aux transits du jour.</p></div>${Ae(L(C), C, !0)}<div class="stack">${be("Explorer la démo", "demo", "primary")}${he("Créer mon thème", "naissance")}${he("Horoscope des 12 signes", "signes")}${he("Compatibilité des signes", "synastrie")}${he("Calendrier du ciel", "transits")}</div><p class="note intro">Positions calculées sur ton appareil et contrôlées avec un moteur astronomique indépendant.</p>`;
 }
 const fe = (e, a = "") =>
     `<h1>${e}</h1>${a ? `<p class="quiet">${a}</p>` : ""}`,
@@ -1684,7 +1691,7 @@ function Me(e, a = "", n = z[e] || []) {
   );
 }
 function Ce(e = !1) {
-  const a = (e ? N : I) || { ...C, date: "", time: "12:00" },
+  const a = (e ? proches[procheModifie] : I) || { ...C, date: "", time: "12:00" },
     n = z[ke(a)];
   return (
     a.city &&
@@ -1694,10 +1701,10 @@ function Ce(e = !1) {
       n.push([a.city, a.lat, a.lon, a.zone]),
     be("Retour", "back", "back") +
       fe(
-        e ? "Second thème" : "Ta naissance",
+        e ? "Un proche" : "Ta naissance",
         "L’heure et le lieu déterminent l’ascendant et les maisons.",
       ) +
-      `<form id="birth" class="card formgrid"><label>Date de naissance<input name="date" type="date" required min="1900-01-01" max="2050-12-31" value="${a.date}"></label><label class="check"><input type="checkbox" name="unknown" ${a.unknown ? "checked" : ""}>Heure inconnue</label><div class="fields"><label>Heure locale<input type="time" name="time" value="${a.time || "12:00"}" ${a.unknown ? "disabled" : "required"}></label><label>Décalage UTC (h)<input name="offset" type="number" required min="-14" max="14" step="any" value="${a.offset}"></label></div><p id="timehint" class="quiet" ${a.unknown ? "" : "hidden"}>Calcul à midi local. L’ascendant et les maisons sont approximatifs. Les lectures excluent les angles.</p><label>Pays ou territoire de naissance<select name="country"><option value="">Choisir un pays ou territoire</option>${j.map(([e, n]) => `<option value="${e}" ${e === ke(a) ? "selected" : ""}>${J(n)}</option>`).join("")}</select></label><label>Rechercher une ville<input name="citySearch" type="search" placeholder="Tape le nom de la commune" autocomplete="off"></label><span id="searchCount" role="status" class="quiet"></span><label>Ville de naissance<select name="city">${Me(ke(a), a.city)}</select></label><small id="cityHelp">${xe(ke(a))}</small><small>Si ta ville manque, choisis « Coordonnées libres » et indique sa latitude, sa longitude et le décalage UTC à ta naissance.</small><div class="fields"><label>Latitude<input name="lat" type="number" step="any" min="-90" max="90" required value="${a.lat}"></label><label>Longitude est<input name="lon" type="number" step="any" min="-180" max="180" required value="${a.lon}"></label></div>${be("Utiliser ma position actuelle", "geo")}<small>Vérifie le décalage UTC applicable à la naissance, notamment lors d’un changement d’heure.</small>${e ? "" : We()}<div id="formmsg" role="status" class="quiet"></div><button class="primary">${e ? "Comparer les thèmes" : "Calculer mon thème"}</button></form>`
+      `<form id="birth" class="card formgrid">${e ? `<label>Prénom ou surnom<input name="nom" maxlength="24" autocomplete="off" value="${J(a.nom || "")}"></label>` : ""}<label>Date de naissance<input name="date" type="date" required min="1900-01-01" max="2050-12-31" value="${a.date}"></label><label class="check"><input type="checkbox" name="unknown" ${a.unknown ? "checked" : ""}>Heure inconnue</label><div class="fields"><label>Heure locale<input type="time" name="time" value="${a.time || "12:00"}" ${a.unknown ? "disabled" : "required"}></label><label>Décalage UTC (h)<input name="offset" type="number" required min="-14" max="14" step="any" value="${a.offset}"></label></div><p id="timehint" class="quiet" ${a.unknown ? "" : "hidden"}>Calcul à midi local. L’ascendant et les maisons sont approximatifs. Les lectures excluent les angles.</p><label>Pays ou territoire de naissance<select name="country"><option value="">Choisir un pays ou territoire</option>${j.map(([e, n]) => `<option value="${e}" ${e === ke(a) ? "selected" : ""}>${J(n)}</option>`).join("")}</select></label><label>Rechercher une ville<input name="citySearch" type="search" placeholder="Tape le nom de la commune" autocomplete="off"></label><span id="searchCount" role="status" class="quiet"></span><label>Ville de naissance<select name="city">${Me(ke(a), a.city)}</select></label><small id="cityHelp">${xe(ke(a))}</small><small>Si ta ville manque, choisis « Coordonnées libres » et indique sa latitude, sa longitude et le décalage UTC à ta naissance.</small><div class="fields"><label>Latitude<input name="lat" type="number" step="any" min="-90" max="90" required value="${a.lat}"></label><label>Longitude est<input name="lon" type="number" step="any" min="-180" max="180" required value="${a.lon}"></label></div>${be("Utiliser ma position actuelle", "geo")}<small>Vérifie le décalage UTC applicable à la naissance, notamment lors d’un changement d’heure.</small>${e ? "" : We()}<div id="formmsg" role="status" class="quiet"></div><button class="primary">${e ? "Comparer les thèmes" : "Calculer mon thème"}</button></form>`
   );
 }
 (document.addEventListener("input", (e) => {
@@ -1746,6 +1753,7 @@ function De() {
     ) +
     portrait() +
     Ae(K, I) +
+    vueCycles() +
     `<details class="card" id="planetExplorer"><summary>Explorer les astres de la roue</summary><p>Un astre natal est un astre placé à sa position de naissance. Choisis un symbole sur la roue ou un nom ci-dessous : le signe indique une manière d’agir, la maison un domaine de vie, et les traits relient les points en aspect.</p><label>Astre natal<select id="planetSelect">${h
       .slice(0, 10)
       .map((e, a) => `<option value="${a}">${e}</option>`)
@@ -2111,7 +2119,7 @@ function Fe() {
     " h " +
     V(derniereMaj.getMinutes()) +
     '. <a style="color:var(--gold)" href="#precision">Voir la précision des calculs</a></p>' +
-    `<div class="days" role="group" aria-label="Choisir parmi quatorze jours">${pe.map((e, a) => `<button data-day="${a}" aria-pressed="${a === de}" aria-label="${O(e.date, { day: "numeric", month: "long" })}, intensité ${e.intensity} sur 100"><small>${O(e.date, { weekday: "short" })}</small><strong>${e.date.getDate()}</strong><i style="width:${e.intensity}%"></i></button>`).join("")}</div><div aria-live="polite">${teteDuJour(e)}${momentsForts(e)}<div class="card dayFocus"><h2>Ce qui change depuis hier</h2>${(function (
+    `<div class="days" role="group" aria-label="Choisir parmi quatorze jours">${pe.map((e, a) => `<button data-day="${a}" aria-pressed="${a === de}" aria-label="${O(e.date, { day: "numeric", month: "long" })}, intensité ${e.intensity} sur 100"><small>${O(e.date, { weekday: "short" })}</small><strong>${e.date.getDate()}</strong><i style="width:${e.intensity}%"></i></button>`).join("")}</div><div aria-live="polite">${teteDuJour(e)}${momentsForts(e)}${vueMeilleursJours()}<div class="card dayFocus"><h2>Ce qui change depuis hier</h2>${(function (
       e,
     ) {
       const a = new Date(e.date);
@@ -2258,7 +2266,7 @@ function Fe() {
       return `<details class="card"><summary>Mon carnet privé</summary><label for="note">${n ? "En pensant à " + Y[n.k] + ", quel moment de la journée veux-tu retenir ?" : "Quel moment de ta journée veux-tu retenir ?"}</label><textarea id="note" data-jour="${a}" maxlength="4000" rows="4">${J(D[a] || "")}</textarea><p class="quiet">${E ? "Notes conservées dans ce navigateur." : "Notes disponibles pour cette session. Tu peux activer la mémoire locale dans Réglages."}</p>${be("Enregistrer la note", "writeNote")} ${be("Effacer cette note", "removeNote")}<p id="noteState" role="status"></p>${t.length ? "<details><summary>Relire mes autres notes</summary>" + t.map((e) => "<h3>" + aa(new Date(e + "T12:00")) + '</h3><p class="excerpt">' + J(D[e]) + "</p>").join("") + "</details>" : ""}</details>`;
     })(
       e,
-    )}<details class="card" id="precision"><summary>Précision des calculs</summary><p>Les positions ont été comparées à un moteur astronomique indépendant (Astronomy Engine) sur plus de 8 000 dates, de 1900 à 2050. Écarts maximaux : 0,005° pour la Lune, 0,010° pour le Soleil, 0,014° pour Mercure, 0,027° pour Vénus, 0,058° pour Mars et 0,006° de Jupiter à Pluton.</p><p>Tout est recalculé sur ton appareil. Les aspects exacts du jour passent en premier, puis la Lune, puis les autres astres rapides. Les astres lents servent de toile de fond.</p><p>Les positions des astres sont vérifiables. Leur interprétation relève de la tradition astrologique : c’est un support de réflexion, sans valeur de prédiction scientifique.</p></details><details class="card"><summary>Repères du jour</summary><p>Couleur · ${["Terre cuite", "Sauge", "Or pâle", "Bleu brume"][i]}<br>Nombre · ${1 + ((Math.floor(K.pos[0]) + Math.floor(e.c.bodies[1].lon)) % 9)}</p><small>La couleur suit l’élément natal majoritaire. Le nombre réduit la somme des degrés entiers du Soleil natal et de la Lune du jour modulo neuf. L’intensité vaut 100 × (1 − exp(−somme des poids / 18)).</small></details>${be("Voir les transits de cette lecture", "linked")}`
+    )}<details class="card" id="precision"><summary>Précision des calculs</summary><p>Les positions ont été comparées à un moteur astronomique indépendant (Astronomy Engine) sur plus de 8 000 dates, de 1900 à 2050. Écarts maximaux : 0,005° pour la Lune, 0,010° pour le Soleil, 0,014° pour Mercure, 0,027° pour Vénus, 0,058° pour Mars et 0,006° de Jupiter à Pluton. L’ascendant et le milieu du ciel, contrôlés sur 4 000 naissances fictives, entre 60° sud et 66° nord : 0,001° au plus.</p><p>Tout est recalculé sur ton appareil. Les aspects exacts du jour passent en premier, puis la Lune, puis les autres astres rapides. Les astres lents servent de toile de fond.</p><p>Les positions des astres sont vérifiables. Leur interprétation relève de la tradition astrologique : c’est un support de réflexion, sans valeur de prédiction scientifique.</p></details><details class="card"><summary>Repères du jour</summary><p>Couleur · ${["Terre cuite", "Sauge", "Or pâle", "Bleu brume"][i]}<br>Nombre · ${1 + ((Math.floor(K.pos[0]) + Math.floor(e.c.bodies[1].lon)) % 9)}</p><small>La couleur suit l’élément natal majoritaire. Le nombre réduit la somme des degrés entiers du Soleil natal et de la Lune du jour modulo neuf. L’intensité vaut 100 × (1 − exp(−somme des poids / 18)).</small></details>${be("Voir les transits de cette lecture", "linked")}`
   );
 }
 function Ve() {
@@ -2280,13 +2288,24 @@ function Ve() {
 }
 function He() {
   let e = fe(
-    "Synastrie",
-    "Compare les aspects entre deux thèmes de naissance.",
+    "Duo",
+    Q
+      ? "Toi et " + nomProche(N, rangProche())
+      : "Compare deux signes ou deux thèmes de naissance.",
   );
+  if (!I)
+    return (
+      e +
+      vueAccord() +
+      '<p class="note">Pour comparer deux thèmes complets, commence par créer le tien.</p>' +
+      he("Créer mon thème", "naissance")
+    );
+  if (Q) e += vueProches();
   if (!Q)
     return (
       e +
-      `<section class="card"><h2>Le second thème</h2><p>Ajoute une naissance pour explorer les appuis et les tensions entre les deux cartes.</p>${he("Ajouter une naissance", "partenaire", "primary")}</section>`
+      `<section class="card"><h2>Tes proches</h2><p>Ajoute une naissance pour explorer les appuis et les tensions entre les deux cartes.</p>${be("Ajouter un proche", "ajoutProche", "primary")}</section>` +
+      vueAccord()
     );
   const a = f(K.points, Q.points, "cross").filter(
       (e) => !(I.unknown && 1 === e.i) && !(N.unknown && 1 === e.k),
@@ -2302,7 +2321,7 @@ function He() {
         : "";
   return (
     e +
-    `<section class="card"><h2>Équilibre des aspects</h2><p>${r ? $((100 * n(t)) / r, 0) + " % d’appuis pondérés" : "Aucun aspect polarisé"}</p><small>Part des aspects fluides parmi les aspects fluides et tendus, pondérée par la proximité. Les conjonctions sont comptées à part.</small></section><section class="card"><h2>Ce qui soutient</h2>${s(t, "Ce point peut servir de terrain commun pour amorcer un échange.")}${ze(t)}</section><section class="card"><h2>Ce qui frotte</h2>${s(i, "Prenez le temps d’expliciter vos attentes sur ce terrain.")}${ze(i)}</section><details class="card"><summary>Conjonctions (${o.length})</summary>${ze(o)}</details>${he("Modifier le second thème", "partenaire")}`
+    `<section class="card"><h2>Équilibre des aspects</h2><p>${r ? $((100 * n(t)) / r, 0) + " % d’appuis pondérés" : "Aucun aspect polarisé"}</p><small>Part des aspects fluides parmi les aspects fluides et tendus, pondérée par la proximité. Les conjonctions sont comptées à part.</small></section><section class="card"><h2>Ce qui soutient</h2>${s(t, "Ce point peut servir de terrain commun pour amorcer un échange.")}${ze(t)}</section><section class="card"><h2>Ce qui frotte</h2>${s(i, "Prenez le temps d’expliciter vos attentes sur ce terrain.")}${ze(i)}</section><details class="card"><summary>Conjonctions (${o.length})</summary>${ze(o)}</details>${vueAccord()}<div class="actions">${be("Modifier ce proche", "modifProche")}${be("Retirer ce proche", "retirerProche", "danger")}</div><div id="confirmProche"></div>`
   );
 }
 const $e = "astra.apparence.v1",
@@ -2521,7 +2540,13 @@ function _e(e) {
       },
       t = z[n.country]?.find((e) => e[0] === n.city);
     if ((t && (n.zone = t[3]), P(n)))
-      if ("partenaire" === ue) ((N = n), (Q = L(n)), F(), _e("synastrie"));
+      if ("partenaire" === ue) {
+        n.nom = a.elements.namedItem("nom").value.trim();
+        if (procheModifie < 0) proches.push(n);
+        else proches[procheModifie] = n;
+        paire[1] = null;
+        ((N = n), (Q = L(n)), F(), _e("synastrie"));
+      }
       else {
         const e = E;
         if (
@@ -2657,7 +2682,7 @@ function _e(e) {
               new Blob(
                 [
                   JSON.stringify(
-                    { profile: I, partner: N, natal: K, other: Q, notes: D },
+                    { profile: I, partner: N, proches, natal: K, other: Q, notes: D },
                     null,
                     2,
                   ),
@@ -2674,7 +2699,7 @@ function _e(e) {
         }
         case "erase":
           ((document.querySelector("#confirm").innerHTML =
-            '<hr class="sep"><p>Effacer les deux profils, leurs thèmes et le carnet sur cet appareil ?</p><div class="actions">' +
+            '<hr class="sep"><p>Effacer ton profil, tes proches, leurs thèmes et le carnet sur cet appareil ?</p><div class="actions">' +
             be("Annuler", "cancel") +
             be("Effacer", "delete", "danger") +
             "</div>"),
@@ -2697,6 +2722,8 @@ function _e(e) {
           }
           ((I = N = K = Q = null),
             (D = {}),
+            (proches = []),
+            (paire = [null, null]),
             (E = !1),
             (G = !1),
             (pe = []),
@@ -3792,7 +3819,8 @@ function portrait() {
           "Ascendant · ce que l’on voit de toi",
           K.axis[0],
           ASCENDANT_SIGNE,
-        )
+        ) +
+        vueMarge()
   }</section>`;
 }
 function teteDuJour(e) {
@@ -3923,6 +3951,321 @@ document.addEventListener("click", (ev) => {
     });
   }
 });
+
+/* ---------- Mes meilleurs jours ---------- */
+// [nom, astres en transit, points de naissance concernés]
+const BUTS = [
+  ["Amour", [3, 0, 1, 5], [3, 1, 0]],
+  ["Travail", [2, 0, 5, 6, 1], [0, 2, 6, 11]],
+  ["Discussion", [2, 3, 0, 1], [2, 1, 3]],
+  ["Énergie", [4, 0, 5, 1], [4, 0, 10]],
+];
+let but = 0;
+function meilleursJours(b0) {
+  const [, astres, points] = BUTS[b0],
+    jours = Array.from({ length: 30 }, (_, j) => {
+      const c = cielDuJour(j),
+        liens = f(c.lon, K.points, "transit")
+          .filter(
+            (x) =>
+              astres.includes(x.i) &&
+              points.includes(x.k) &&
+              !(I.unknown && 1 === x.k) &&
+              x.orb < (1 === x.i ? 6 : 3),
+          )
+          .map((x) => ({
+            ...x,
+            note:
+              (1 === x.i ? 0.6 * (1 - x.orb / 6) : 1 - x.orb / 3) *
+              ("fluide" === x.tone
+                ? 1
+                : "tendue" === x.tone
+                  ? -1
+                  : [0, 3, 5].includes(x.i)
+                    ? 1
+                    : 0.4),
+          }))
+          .sort((x, y1) => y1.note - x.note);
+      return {
+        c,
+        liens,
+        note:
+          liens.reduce((s, x) => s + x.note, 0) -
+          (2 === b0 && c.retro[2] ? 0.5 : 0),
+      };
+    }),
+    choix = [];
+  for (const j of [...jours].sort((x, y1) => y1.note - x.note))
+    if (
+      choix.length < 3 &&
+      j.note > 0.2 &&
+      choix.every((x) => Math.abs(x.c.date - j.c.date) > 1.5 * 864e5)
+    )
+      choix.push(j);
+  const tendu = jours.reduce((x, y1) => (y1.note < x.note ? y1 : x));
+  return {
+    choix: choix.sort((x, y1) => x.c.date - y1.c.date),
+    tendu: tendu.note < -0.4 ? tendu : null,
+  };
+}
+function vueMeilleursJours() {
+  const { choix, tendu } = meilleursJours(but),
+    ligne = (j, x, texte) =>
+      `<div class="aspect moment">${astre(x.i)}<div><strong>${dateLongue(j.c.date)}</strong><p class="serre">${Z[x.i]} en ${x.type} avec ${X[x.k]}. ${texte}</p></div></div>`;
+  return `<section class="card" id="bonsJours"><h2>Mes meilleurs jours</h2><p class="quiet">Les trente prochains jours, comparés à ton thème.</p><div class="choix" role="group" aria-label="Choisir un domaine">${BUTS.map(([nom], k) => `<button data-but="${k}" aria-pressed="${k === but}">${nom}</button>`).join("")}</div>${
+    choix
+      .map((j) =>
+        ligne(j, j.liens[0], "Lune en " + A[signeDe(j.c.lon[1])] + "."),
+      )
+      .join("") ||
+    "<p>Aucun jour ne se détache nettement pour ce domaine. Suis ton propre rythme.</p>"
+  }${tendu ? `<h3>Un jour à garder plus léger</h3>${ligne(tendu, tendu.liens.at(-1), "Si tu le peux, évite de le surcharger.")}` : ""}<small>Dates calculées, sens donné par la tradition : un repère, pas une garantie.</small></section>`;
+}
+
+/* ---------- Grands cycles de vie ---------- */
+// [astre, angle, titre, texte]
+const CYCLES = [
+  [5, 0, "Retour de Jupiter", "Un nouveau départ, environ tous les douze ans : la tradition y voit une envie de grandir, d’apprendre et d’oser."],
+  [6, 180, "Saturne face à Saturne", "Le milieu du cycle : tu mesures ce que tu as construit et ce qui ne te ressemble plus."],
+  [6, 0, "Retour de Saturne", "Le grand passage à l’âge adulte, puis à la maturité : on garde l’essentiel et on s’engage pour de bon."],
+  [7, 90, "Carré d’Uranus", "Une envie de bousculer les habitudes et de gagner en liberté."],
+  [7, 180, "Uranus face à Uranus", "Le fameux tournant de la quarantaine : ce qui a été mis de côté demande sa place."],
+  [8, 90, "Carré de Neptune", "Les anciens rêves se transforment et de nouveaux idéaux prennent forme."],
+  [9, 90, "Carré de Pluton", "Un tri en profondeur : tu laisses derrière toi ce qui a fait son temps."],
+];
+const dateDe = (jd) => new Date((jd - 2440587.5) * 864e5);
+let cacheCycles = null;
+function cyclesDeVie() {
+  const cle = JSON.stringify(I);
+  if (cacheCycles?.cle === cle) return cacheCycles.liste;
+  // Le moteur est contrôlé jusqu'à fin 2050 : on ne va pas au-delà.
+  const fin = Math.min(r(Date.UTC(2050, 11, 31)), K.j + 95 * 365.25),
+    pas = 5,
+    liste = [],
+    suivis = CYCLES.flatMap(([i, angle, titre, texte]) =>
+      (angle % 180 ? [1, -1] : [1]).map((sens) => ({
+        i,
+        titre,
+        texte,
+        ecart: (l) => n(l[i] - K.pos[i] - sens * angle),
+        passages: [],
+      })),
+    );
+  // Les deux premières années : l'astre quitte à peine sa position de naissance.
+  let avant = b(K.j + 730);
+  for (let jd = K.j + 730; jd + pas <= fin; jd += pas) {
+    const apres = b(jd + pas);
+    for (const s of suivis) {
+      const x = s.ecart(avant),
+        y1 = s.ecart(apres);
+      Math.abs(x) < 20 &&
+        Math.abs(y1) < 20 &&
+        x < 0 != y1 < 0 &&
+        s.passages.push(racine((t0) => s.ecart(b(t0)), jd, jd + pas));
+    }
+    avant = apres;
+  }
+  for (const s of suivis) {
+    let groupe = null;
+    for (const jd of s.passages) {
+      if (!groupe || jd - groupe.fin > 500)
+        liste.push(
+          (groupe = {
+            astre: s.i,
+            titre: s.titre,
+            texte: s.texte,
+            debut: jd,
+            fois: 0,
+          }),
+        );
+      groupe.fin = jd;
+      groupe.fois++;
+    }
+  }
+  liste.sort((x, y1) => x.debut - y1.debut);
+  cacheCycles = { cle, liste };
+  return liste;
+}
+// Instant où le Soleil revient à sa position de naissance : le précédent et le suivant.
+function anniversaires(maintenant = r(Date.now())) {
+  const ecart = (jd) => n(b(jd)[0] - K.pos[0]),
+    trouves = [];
+  for (let jd = Math.max(K.j + 300, maintenant - 367); jd < maintenant + 367; jd++)
+    if (ecart(jd) < 0 && ecart(jd) > -5 && ecart(jd + 1) >= 0)
+      trouves.push(racine(ecart, jd, jd + 1));
+  return {
+    passe: trouves.filter((jd) => jd <= maintenant).at(-1),
+    prochain: trouves.find((jd) => jd > maintenant),
+  };
+}
+function anneeEnCours() {
+  const { passe, prochain } = anniversaires(),
+    dateJour = (jd) =>
+      O(dateDe(jd), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  let texte = "";
+  if (passe && !I.unknown) {
+    // Le Soleil est connu à 0,01° près, soit une demi-heure au plus sur l'instant du retour.
+    const signes = [
+        ...new Set([-1, 0, 1].map((s) => signeDe(g(passe + s / 48, I.lat, I.lon)[0]))),
+      ],
+      lune = signeDe(b(passe)[1]);
+    texte = `<p>Pour l’année commencée le ${O(dateDe(passe), { day: "numeric", month: "long", year: "numeric" })} : ascendant de l’année en ${
+      1 === signes.length
+        ? A[signes[0]] + ", une invitation à " + Pe[signes[0]]
+        : signes.map((s) => A[s]).join(" ou ") + ", à la limite entre deux signes"
+    }. Lune de l’année en ${A[lune]} : ${LUNE_ANNEE[lune]}.</p>`;
+  }
+  return `<h3>Ton anniversaire astrologique</h3><p>Le Soleil retrouvera sa place exacte de ta naissance ${prochain ? `le <strong>${dateJour(prochain)}</strong>${I.unknown ? ", à un jour près" : " " + heure(dateDe(prochain))}` : "au-delà de la période calculée"}. La date peut tomber la veille ou le lendemain de ton anniversaire.</p>${texte}`;
+}
+const LUNE_ANNEE = [
+  "le cœur veut du neuf et de la spontanéité",
+  "le cœur cherche la stabilité et les plaisirs simples",
+  "le cœur a besoin d’échanges et de légèreté",
+  "la famille et l’intimité comptent davantage",
+  "le cœur a envie de fête, de création et de chaleur",
+  "prendre soin de soi et des autres fait du bien",
+  "les liens et l’harmonie passent au premier plan",
+  "les émotions gagnent en profondeur",
+  "l’envie d’ailleurs et de découverte domine",
+  "le cœur préfère le solide et le durable",
+  "les amitiés et la liberté prennent de la place",
+  "la sensibilité et l’imagination sont à fleur de peau",
+];
+function vueCycles() {
+  const maintenant = r(Date.now()),
+    age = (jd) => Math.floor((jd - K.j) / 365.2425),
+    mois = (jd) => O(dateDe(jd), { month: "long", year: "numeric" }),
+    // Un passage est « en cours » entre son premier et son dernier contact, à deux mois près.
+    actuel = (x) => x.debut - 60 <= maintenant && maintenant <= x.fin + 60,
+    ligne = (x) =>
+      `<div class="aspect moment">${astre(x.astre)}<div><div class="spread"><strong>${x.titre}</strong><span class="badge">${actuel(x) ? "en ce moment" : age(x.debut) + " ans"}</span></div><small>${mois(x.debut) === mois(x.fin) ? mois(x.debut) : (/^[ao]/.test(mois(x.debut)) ? "d’" : "de ") + mois(x.debut) + " à " + mois(x.fin)}${x.fois > 1 ? " · " + x.fois + " passages exacts" : ""}</small><p class="serre">${x.texte}</p></div></div>`,
+    liste = cyclesDeVie(),
+    suite = liste.filter((x) => x.fin + 60 >= maintenant),
+    passes = liste.filter((x) => x.fin + 60 < maintenant);
+  return `<section class="card" id="cycles"><h2>Tes grands cycles</h2><p class="quiet">Les rendez-vous des planètes lentes avec leur place à ta naissance.</p>${suite.slice(0, 3).map(ligne).join("") || "<p>Aucun autre grand passage avant fin 2050, limite des calculs.</p>"}${suite.length > 3 ? `<details><summary>Voir les suivants, jusqu’en 2050 au plus</summary>${suite.slice(3).map(ligne).join("")}</details>` : ""}${passes.length ? `<details><summary>Revoir ceux que tu as vécus</summary>${passes.reverse().map(ligne).join("")}</details>` : ""}${anneeEnCours()}</section>`;
+}
+
+/* ---------- L'ascendant est-il sûr ? ---------- */
+// Minutes avant et après l'heure donnée pendant lesquelles l'ascendant garde son signe.
+function margeAscendant() {
+  const signe = signeDe(K.axis[0]),
+    chercher = (sens) => {
+      for (let m = 1; m <= 240; m++) {
+        const s = signeDe(g(K.j + (sens * m) / 1440, I.lat, I.lon)[0]);
+        if (s !== signe) return { minutes: m - 1, signe: s };
+      }
+      return { minutes: 240, signe };
+    };
+  return { avant: chercher(-1), apres: chercher(1) };
+}
+function vueMarge() {
+  const { avant, apres } = margeAscendant(),
+    [hh, mm] = I.time.split(":").map(Number),
+    horaire = (delta) => {
+      const m = (hh * 60 + mm + delta + 1440) % 1440;
+      return Math.floor(m / 60) + " h " + V(m % 60);
+    },
+    proche = avant.minutes <= apres.minutes ? avant : apres,
+    signe = A[signeDe(K.axis[0])];
+  return proche.minutes < 15
+    ? `<p class="piste"><strong>Ascendant à vérifier.</strong> Il est en ${signe}, mais ${0 === proche.minutes ? "une minute" : proche.minutes + 1 + " minutes"} ${proche === avant ? "plus tôt" : "plus tard"}, il serait en ${A[proche.signe]}. Vérifie l’heure sur ton acte de naissance et lis les deux signes.</p>`
+    : `<p class="piste"><strong>Ascendant sûr.</strong> Il reste en ${signe} pour une naissance entre ${horaire(-avant.minutes)} et ${horaire(apres.minutes)}${240 === avant.minutes || 240 === apres.minutes ? " au moins" : ""}. Une petite erreur sur l’heure ne change rien.</p>`;
+}
+
+/* ---------- Compatibilité des signes ---------- */
+// Selon la distance entre les deux signes, de 0 à 6 : [titre, amour, amitié, travail]
+const ACCORDS = [
+  ["Comme un miroir", "Vous vous comprenez sans longues explications. Attention à ne pas nourrir ensemble les mêmes défauts : gardez chacun un jardin à soi.", "Mêmes réflexes, mêmes fous rires. Laissez entrer un peu de nouveauté.", "Vous avancez au même rythme. Répartissez les rôles, sinon vous ferez deux fois la même chose."],
+  ["Voisins et différents", "L’un a ce qui manque à l’autre. L’attirance naît de la curiosité, et la patience fait le reste.", "Vous n’avez pas les mêmes goûts, et c’est ce qui rend vos échanges vivants.", "Deux méthodes différentes : mettez-vous d’accord sur le résultat, pas sur la manière."],
+  ["Une entente légère", "La complicité vient vite, souvent par l’amitié. Prenez le temps de dire aussi ce qui est profond.", "Un duo facile, plein d’idées et de projets.", "Vous vous donnez de l’élan. Choisissez une idée et menez-la jusqu’au bout."],
+  ["Des étincelles", "L’attirance peut être forte, les désaccords aussi. Ce lien fait grandir quand chacun accepte de lâcher un peu.", "Vous vous bousculez avec franchise. Gardez l’humour à portée de main.", "Deux volontés fortes : fixez qui décide de quoi dès le départ."],
+  ["Un accord naturel", "Tout paraît simple et chaleureux. Continuez à vous surprendre pour ne pas vous reposer sur cette facilité.", "La confiance s’installe tout de suite et dure longtemps.", "Vous partagez la même énergie. Un regard extérieur vous évitera les angles morts."],
+  ["Un réglage à trouver", "Vous parlez deux langues différentes. Avec de l’attention et des mots clairs, ce lien peut devenir très riche.", "Vous vous étonnez souvent. Acceptez de ne pas tout partager.", "Vos forces se complètent si chacun explique sa façon de faire."],
+  ["Les opposés s’attirent", "Chacun reconnaît chez l’autre sa moitié manquante. L’équilibre tient tant que personne ne cherche à changer l’autre.", "Vos points de vue se répondent, et vos débats sont passionnants.", "Ensemble, vous voyez les deux côtés d’une question : un vrai atout pour décider."],
+];
+// Feu 0, Terre 1, Air 2, Eau 3
+const ALLIAGES = {
+  "00": "Feu et Feu : enthousiasme immédiat, à doser pour ne pas s’épuiser.",
+  "01": "Feu et Terre : l’élan de l’un, la solidité de l’autre.",
+  "02": "Feu et Air : l’air attise la flamme, les idées fusent.",
+  "03": "Feu et Eau : passion et sensibilité, avec de la vapeur parfois.",
+  11: "Terre et Terre : confiance, constance et goût du concret.",
+  12: "Terre et Air : l’un réalise, l’autre imagine.",
+  13: "Terre et Eau : un sol fertile, tendre et rassurant.",
+  22: "Air et Air : de longues conversations et beaucoup de liberté.",
+  23: "Air et Eau : la raison et l’émotion apprennent à se répondre.",
+  33: "Eau et Eau : une compréhension profonde, presque sans paroles.",
+};
+let paire = [null, null];
+function accordSignes(s1, s2) {
+  const ecart = Math.abs(s1 - s2),
+    [titre, ...textes] = ACCORDS[Math.min(ecart, 12 - ecart)];
+  return { titre, textes, alliage: ALLIAGES[[s1 % 4, s2 % 4].sort().join("")] };
+}
+function vueAccord() {
+  const s1 = paire[0] ?? signeChoisi ?? (I ? signeDe(K.pos[0]) : 0),
+    s2 = paire[1] ?? (Q ? signeDe(Q.pos[0]) : (s1 + 4) % 12),
+    c = accordSignes(s1, s2),
+    liste = (k, s) =>
+      `<label>${k ? "Son signe" : "Ton signe"}<select data-paire="${k}">${A.map((nom, i) => `<option value="${i}" ${i === s ? "selected" : ""}>${nom}</option>`).join("")}</select></label>`;
+  return `<section class="card" id="accord"><h2>Compatibilité des signes</h2><div class="fields">${liste(0, s1)}${liste(1, s2)}</div><div aria-live="polite"><p class="duoSignes" aria-hidden="true"><b style="color:${M[s1 % 4]}">${q[s1]}︎</b><b style="color:${M[s2 % 4]}">${q[s2]}︎</b></p><h3 class="centre">${A[s1]} et ${A[s2]} · ${c.titre}</h3><p>${c.alliage}</p>${["Amour", "Amitié", "Travail"].map((nom, k) => `<h3>${nom}</h3><p class="serre">${c.textes[k]}</p>`).join("")}</div><small>Lecture traditionnelle, d’après les signes solaires seulement. Aucun signe n’est interdit à un autre.</small></section>`;
+}
+
+/* ---------- Plusieurs proches ---------- */
+let procheModifie = -1;
+const nomProche = (p1, k) => J(p1.nom || "Proche " + (k + 1)),
+  rangProche = () =>
+    proches.findIndex((p1) => JSON.stringify(p1) === JSON.stringify(N));
+function vueProches() {
+  const ici = rangProche();
+  return `<div class="choix" role="group" aria-label="Choisir un proche">${proches.map((p1, k) => `<button data-proche="${k}" aria-pressed="${k === ici}">${nomProche(p1, k)}</button>`).join("")}${proches.length < 12 ? be("+ Ajouter", "ajoutProche") : ""}</div>`;
+}
+document.addEventListener("change", (ev) => {
+  if (void 0 === ev.target.dataset.paire) return;
+  const k = +ev.target.dataset.paire;
+  paire[k] = +ev.target.value;
+  oe.querySelector("#accord").outerHTML = vueAccord();
+  oe.querySelector(`[data-paire="${k}"]`).focus({ preventScroll: !0 });
+});
+document.addEventListener("click", (ev) => {
+  const d = ev.target.closest("button")?.dataset;
+  if (!d) return;
+  if (d.but) {
+    but = +d.but;
+    oe.querySelector("#bonsJours").outerHTML = vueMeilleursJours();
+    peindreAstres();
+    oe.querySelector(`[data-but="${but}"]`).focus({ preventScroll: !0 });
+  } else if (d.proche) {
+    N = proches[+d.proche];
+    Q = L(N);
+    paire[1] = null;
+    F();
+    Xe();
+    oe.querySelector(`[data-proche="${d.proche}"]`).focus({ preventScroll: !0 });
+  } else if ("ajoutProche" === d.act || "modifProche" === d.act) {
+    procheModifie = "modifProche" === d.act ? rangProche() : -1;
+    _e("partenaire");
+  } else if ("retirerProche" === d.act) {
+    oe.querySelector("#confirmProche").innerHTML =
+      `<p>Retirer ${nomProche(N, rangProche())} de cet appareil ?</p><div class="actions">${be("Annuler", "garderProche")}${be("Retirer", "oterProche", "danger")}</div>`;
+    oe.querySelector("[data-act=garderProche]").focus();
+  } else if ("garderProche" === d.act) {
+    oe.querySelector("#confirmProche").innerHTML = "";
+    oe.querySelector("[data-act=retirerProche]").focus();
+  } else if ("oterProche" === d.act) {
+    proches.splice(rangProche(), 1);
+    N = proches[0] ?? null;
+    Q = N ? L(N) : null;
+    paire[1] = null;
+    F();
+    Xe(!0);
+  }
+});
+
+/* ---------- Sans réseau ---------- */
+// Le site garde une copie de l'appli sur l'appareil. Rien n'est envoyé.
+if ("https:" === location.protocol)
+  navigator.serviceWorker?.register("sw.js").catch(() => {});
 
 for (const evenement of ["pageshow", "focus", "online"])
   window.addEventListener(evenement, actualiser);
