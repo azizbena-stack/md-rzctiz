@@ -1,0 +1,1 @@
+VILLES("VA",[["Vatican City",41.9027,12.4541,"Europe/Vatican"]]);

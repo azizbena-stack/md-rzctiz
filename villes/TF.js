@@ -1,0 +1,1 @@
+VILLES("TF",[["Port-aux-Français",-49.3492,70.2194,"Indian/Kerguelen"]]);

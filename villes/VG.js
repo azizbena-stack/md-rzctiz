@@ -1,0 +1,1 @@
+VILLES("VG",[["Road Town",18.4269,-64.6208,"America/Tortola"],["Spanish Town",18.4481,-64.4347,"America/Tortola"]]);

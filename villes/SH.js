@@ -1,0 +1,1 @@
+VILLES("SH",[["Jamestown",-15.9249,-5.7182,"Atlantic/St_Helena"],["Georgetown",-7.9286,-14.4119,"Atlantic/St_Helena"],["Edinburgh of the Seven Seas",-37.0676,-12.3116,"Atlantic/St_Helena"],["Half Tree Hollow",-15.9372,-5.72,"Atlantic/St_Helena"],["Longwood",-15.9492,-5.6857,"Atlantic/St_Helena"]]);
