@@ -62,6 +62,8 @@ nav button{flex:1;min-width:0;min-height:52px;padding:4px 1px;border-radius:12px
 nav button i{display:block;font:normal 1.2rem/1.25 Georgia,serif}
 nav button[aria-selected=true]{box-shadow:none;background:#dfbf861f}
 .edition{background:var(--bg)}
+/* Appli installée : rien ne passe sous l'heure et la batterie */
+.natif #shell{padding-top:env(safe-area-inset-top)}.natif body:before{content:"";position:fixed;z-index:6;inset:0 0 auto;height:env(safe-area-inset-top);background:#090f19}
 /* Astres et lectures */
 .astre{width:34px;height:34px;flex:none}.astre.grand{width:72px;height:72px}
 .lever{display:grid;place-items:center;border-radius:50%;border:1px solid var(--gold);color:var(--gold);font:400 2rem/1 Georgia,serif;background:linear-gradient(#dfbf8630 50%,transparent 50%)}
@@ -91,6 +93,78 @@ nav button[aria-selected=true]{box-shadow:none;background:#dfbf861f}
 <script src="planetes.js"></script>
 <script>
 "use strict";
+/* ---------- Appli iPhone / Android ---------- */
+// null sur le site ; dans l'appli installée, les fonctions du téléphone (notifications, partage, voix).
+const natif = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins : null,
+  surAndroid = !!natif && "android" === window.Capacitor.getPlatform();
+if (natif) {
+  document.documentElement.classList.add("natif");
+  // Même appel que sur le web, mais par la feuille de partage du téléphone.
+  const partage = async ({ text, files: [fichier] = [] }) => {
+    try {
+      if (!fichier) return void (await natif.Share.share({ text }));
+      const data = await new Promise((ok, non) => {
+          const l = new FileReader();
+          l.onload = () => ok(l.result.split(",")[1]);
+          l.onerror = () => non(l.error);
+          l.readAsDataURL(fichier);
+        }),
+        { uri } = await natif.Filesystem.writeFile({ path: fichier.name, data, directory: "CACHE" });
+      await natif.Share.share({ files: [uri] });
+    } catch (e) {
+      throw /cancel/i.test(e?.message) ? new DOMException("Annulé", "AbortError") : e;
+    }
+  };
+  Object.defineProperty(navigator, "share", { value: partage, configurable: true });
+  Object.defineProperty(navigator, "canShare", { value: () => true, configurable: true });
+}
+// Android n'a pas de lecture à voix haute dans une appli web : même interface, voix du téléphone.
+if (surAndroid) {
+  const tts = natif.TextToSpeech,
+    voix = new EventTarget();
+  let connues = [],
+    file = [],
+    jeton = 0;
+  const dire = () => {
+    const u = file[0],
+      moi = ++jeton;
+    if (!u || voix.paused) return;
+    const fin = (suite) => () => {
+      if (moi !== jeton) return;
+      file.shift();
+      dire();
+      u[suite]?.();
+    };
+    tts
+      .speak({ text: u.text, lang: u.lang, rate: u.rate, pitch: u.pitch, voice: connues.indexOf(u.voice) })
+      .then(fin("onend"), fin("onerror"));
+  };
+  const taire = () => (jeton++, tts.stop().catch(() => {}));
+  Object.assign(voix, {
+    paused: false,
+    getVoices: () => connues,
+    speak: (u) => 1 === file.push(u) && dire(),
+    cancel: () => ((file = []), taire()),
+    pause: () => ((voix.paused = true), taire()),
+    // ponytail: la reprise relit la phrase en cours depuis son début.
+    resume: () => ((voix.paused = false), dire()),
+  });
+  window.SpeechSynthesisUtterance = class {
+    constructor(text) {
+      this.text = text;
+    }
+  };
+  Object.defineProperty(window, "speechSynthesis", { value: voix, configurable: true });
+  // Le moteur vocal met un instant à démarrer.
+  (async () => {
+    for (let essai = 0; essai < 20 && !connues.length; essai++) {
+      connues = (await tts.getSupportedVoices().catch(() => null))?.voices ?? [];
+      if (!connues.length) await new Promise((ok) => setTimeout(ok, 500));
+    }
+    voix.dispatchEvent(new Event("voiceschanged"));
+  })();
+}
+
 const e = Math.PI / 180,
   a = (e) => ((e % 360) + 360) % 360,
   n = (e) => a(e + 180) - 180,
@@ -1596,7 +1670,7 @@ function Ae(a, t, i = !1) {
   )}<div class="platefoot"><span>${J(we(t))}</span><span>${O(new Date(t.date + "T12:00"), { day: "numeric", month: "short", year: "numeric" })} · ${t.unknown ? "midi estimé" : t.time.replace(":", " h ")}</span></div></section>`;
 }
 function ye() {
-  return `<div class="intro"><h1>Ton ciel de naissance</h1><p class="sub">Une carte pour lire tes astres,<br>de leurs positions calculées aux transits du jour.</p></div>${Ae(L(C), C, !0)}<div class="stack">${be("Explorer la démo", "demo", "primary")}${he("Créer mon thème", "naissance")}${he("Horoscope des 12 signes", "signes")}${he("Compatibilité des signes", "synastrie")}${he("Calendrier du ciel", "transits")}</div><p class="note intro">Positions calculées sur ton appareil et contrôlées avec un moteur astronomique indépendant.</p>`;
+  return `<div class="intro"><h1>Ton ciel de naissance</h1><p class="sub">Une carte pour lire tes astres,<br>de leurs positions calculées aux transits du jour.</p></div>${Ae(L(C), C, !0)}<div class="stack">${be("Explorer la démo", "demo", "primary")}${he("Créer mon thème", "naissance")}${he("Horoscope des 12 signes", "signes")}${he("Compatibilité des signes", "synastrie")}${he("Calendrier du ciel", "transits")}${inviteMatin()}</div><p class="note intro">Positions calculées sur ton appareil et contrôlées avec un moteur astronomique indépendant.<br><a style="color:var(--gold)" href="confidentialite.html">Confidentialité</a></p>`;
 }
 const fe = (e, a = "") =>
     `<h1>${e}</h1>${a ? `<p class="quiet">${a}</p>` : ""}`,
@@ -1704,7 +1778,7 @@ function Ce(e = !1) {
         e ? "Un proche" : "Ta naissance",
         "L’heure et le lieu déterminent l’ascendant et les maisons.",
       ) +
-      `<form id="birth" class="card formgrid">${e ? `<label>Prénom ou surnom<input name="nom" maxlength="24" autocomplete="off" value="${J(a.nom || "")}"></label>` : ""}<label>Date de naissance<input name="date" type="date" required min="1900-01-01" max="2050-12-31" value="${a.date}"></label><label class="check"><input type="checkbox" name="unknown" ${a.unknown ? "checked" : ""}>Heure inconnue</label><div class="fields"><label>Heure locale<input type="time" name="time" value="${a.time || "12:00"}" ${a.unknown ? "disabled" : "required"}></label><label>Décalage UTC (h)<input name="offset" type="number" required min="-14" max="14" step="any" value="${a.offset}"></label></div><p id="timehint" class="quiet" ${a.unknown ? "" : "hidden"}>Calcul à midi local. L’ascendant et les maisons sont approximatifs. Les lectures excluent les angles.</p><label>Pays ou territoire de naissance<select name="country"><option value="">Choisir un pays ou territoire</option>${j.map(([e, n]) => `<option value="${e}" ${e === ke(a) ? "selected" : ""}>${J(n)}</option>`).join("")}</select></label><label>Rechercher une ville<input name="citySearch" type="search" placeholder="Tape le nom de la commune" autocomplete="off"></label><span id="searchCount" role="status" class="quiet"></span><label>Ville de naissance<select name="city">${Me(ke(a), a.city)}</select></label><small id="cityHelp">${xe(ke(a))}</small><small>Si ta ville manque, choisis « Coordonnées libres » et indique sa latitude, sa longitude et le décalage UTC à ta naissance.</small><div class="fields"><label>Latitude<input name="lat" type="number" step="any" min="-90" max="90" required value="${a.lat}"></label><label>Longitude est<input name="lon" type="number" step="any" min="-180" max="180" required value="${a.lon}"></label></div>${be("Utiliser ma position actuelle", "geo")}<small>Vérifie le décalage UTC applicable à la naissance, notamment lors d’un changement d’heure.</small>${e ? "" : We()}<div id="formmsg" role="status" class="quiet"></div><button class="primary">${e ? "Comparer les thèmes" : "Calculer mon thème"}</button></form>`
+      `<form id="birth" class="card formgrid">${e ? `<label>Prénom ou surnom<input name="nom" maxlength="24" autocomplete="off" value="${J(a.nom || "")}"></label>` : ""}<label>Date de naissance<input name="date" type="date" required min="1900-01-01" max="2050-12-31" value="${a.date}"></label><label class="check"><input type="checkbox" name="unknown" ${a.unknown ? "checked" : ""}>Heure inconnue</label><div class="fields"><label>Heure locale<input type="time" name="time" value="${a.time || "12:00"}" ${a.unknown ? "disabled" : "required"}></label><label>Décalage UTC (h)<input name="offset" type="number" required min="-14" max="14" step="any" value="${a.offset}"></label></div><p id="timehint" class="quiet" ${a.unknown ? "" : "hidden"}>Calcul à midi local. L’ascendant et les maisons sont approximatifs. Les lectures excluent les angles.</p><label>Pays ou territoire de naissance<select name="country"><option value="">Choisir un pays ou territoire</option>${j.map(([e, n]) => `<option value="${e}" ${e === ke(a) ? "selected" : ""}>${J(n)}</option>`).join("")}</select></label><label>Rechercher une ville<input name="citySearch" type="search" placeholder="Tape le nom de la commune" autocomplete="off"></label><span id="searchCount" role="status" class="quiet"></span><label>Ville de naissance<select name="city">${Me(ke(a), a.city)}</select></label><small id="cityHelp">${xe(ke(a))}</small><small>Si ta ville manque, choisis « Coordonnées libres » et indique sa latitude, sa longitude et le décalage UTC à ta naissance.</small><div class="fields"><label>Latitude<input name="lat" type="number" step="any" min="-90" max="90" required value="${a.lat}"></label><label>Longitude est<input name="lon" type="number" step="any" min="-180" max="180" required value="${a.lon}"></label></div>${natif ? "" : be("Utiliser ma position actuelle", "geo")}<small>Vérifie le décalage UTC applicable à la naissance, notamment lors d’un changement d’heure.</small>${e ? "" : We()}<div id="formmsg" role="status" class="quiet"></div><button class="primary">${e ? "Comparer les thèmes" : "Calculer mon thème"}</button></form>`
   );
 }
 (document.addEventListener("input", (e) => {
@@ -2119,7 +2193,7 @@ function Fe() {
     " h " +
     V(derniereMaj.getMinutes()) +
     '. <a style="color:var(--gold)" href="#precision">Voir la précision des calculs</a></p>' +
-    `<div class="days" role="group" aria-label="Choisir parmi quatorze jours">${pe.map((e, a) => `<button data-day="${a}" aria-pressed="${a === de}" aria-label="${O(e.date, { day: "numeric", month: "long" })}, intensité ${e.intensity} sur 100"><small>${O(e.date, { weekday: "short" })}</small><strong>${e.date.getDate()}</strong><i style="width:${e.intensity}%"></i></button>`).join("")}</div><div aria-live="polite">${teteDuJour(e)}${momentsForts(e)}${vueMeilleursJours()}<div class="card dayFocus"><h2>Ce qui change depuis hier</h2>${(function (
+    `<div class="days" role="group" aria-label="Choisir parmi quatorze jours">${pe.map((e, a) => `<button data-day="${a}" aria-pressed="${a === de}" aria-label="${O(e.date, { day: "numeric", month: "long" })}, intensité ${e.intensity} sur 100"><small>${O(e.date, { weekday: "short" })}</small><strong>${e.date.getDate()}</strong><i style="width:${e.intensity}%"></i></button>`).join("")}</div><div aria-live="polite">${teteDuJour(e)}${inviteMatin()}${momentsForts(e)}${vueMeilleursJours()}<div class="card dayFocus"><h2>Ce qui change depuis hier</h2>${(function (
       e,
     ) {
       const a = new Date(e.date);
@@ -2334,6 +2408,8 @@ try {
     e && Object.hasOwn(Ue, e.size) && (Je.size = e.size));
   if (Number.isInteger(e?.signe) && e.signe >= 0 && e.signe < 12)
     Je.signe = e.signe;
+  if (/^([01]\d|2[0-3]):[0-5]\d$/.test(e?.matin?.heure) && A[e.matin.signe])
+    Je.matin = { heure: e.matin.heure, signe: e.matin.signe };
 } catch {}
 function Ye() {
   const e = document.documentElement;
@@ -2346,7 +2422,7 @@ function Ye() {
     }[Je.palette]));
 }
 function We(e = !1) {
-  return `<label class="check"><input type="checkbox" ${e ? "data-remember" : 'name="remember"'} ${E || (!e && (!I || G)) ? "checked" : ""}>Mémoriser mes données sur cet appareil</label><small>Le profil est conservé dans ce navigateur. Le lien partagé ouvre uniquement l’application. Sur un téléphone emprunté, laisse la case décochée.</small>`;
+  return `<label class="check"><input type="checkbox" ${e ? "data-remember" : 'name="remember"'} ${E || (!e && (!I || G)) ? "checked" : ""}>Mémoriser mes données sur cet appareil</label><small>Le profil est conservé dans ${natif ? "l’application, sur ce téléphone." : "ce navigateur. Le lien partagé ouvre uniquement l’application."} Sur un téléphone emprunté, laisse la case décochée.</small>`;
 }
 function Ze() {
   return (
@@ -2366,10 +2442,11 @@ function Ze() {
         "</section>"
       );
     })() +
+    vueMatin() +
     '<section class="card"><h2>Mémoire locale</h2>' +
     We(!0) +
     "</section>" +
-    `<section class="card"><h2>Ton profil</h2><p>${J(we(I))} · ${J(I.date)}<br>${I.unknown ? "Heure inconnue" : J(I.time)} · UTC ${I.offset >= 0 ? "+" : ""}${I.offset}</p><div class="stack">${he("Modifier ma naissance", "naissance")}${be("Exporter les données JSON", "export")}${be("Effacer mes données", "erase", "danger")}</div><div id="confirm"></div></section><details class="card"><summary>Méthode de calcul</summary><p>Les lieux de naissance français incluent les communes recensées par la DREES dans le fichier des maternités (2013 à 2024). Les coordonnées repèrent la commune. Les villes et leurs coordonnées proviennent de GeoNames (CC BY 4.0). Les pays et territoires suivent ISO 3166-1, avec le Kosovo en complément.</p><p>Soleil et Lune selon Meeus, 60 termes pour la longitude lunaire. Orbites de Standish, temps de lumière, précession et nutation. Les cinq corps externes reçoivent une correction héliocentrique par polynômes de Chebyshev ajustés aux résidus de Moshier.</p><p>Référentiel tropical apparent. Vitesse sur un jour centré. Le modèle solaire place le Soleil sur l’écliptique. Les éphémérides sont approximatives, de 1900 à 2050.</p><p>Orbes maximales : conjonction et opposition 8°, carré et trigone 6,5°, sextile 5°. Poids = 1 − orbe / maximum, doublé pour les transits lents.</p>${be("Exécuter le banc de test", "debug")}<div id="benchresult" role="status"></div></details>${he("Revenir à l’accueil", "intro")}`
+    `<section class="card"><h2>Ton profil</h2><p>${J(we(I))} · ${J(I.date)}<br>${I.unknown ? "Heure inconnue" : J(I.time)} · UTC ${I.offset >= 0 ? "+" : ""}${I.offset}</p><div class="stack">${he("Modifier ma naissance", "naissance")}${be("Exporter les données JSON", "export")}${be("Effacer mes données", "erase", "danger")}</div><div id="confirm"></div></section><details class="card"><summary>Méthode de calcul</summary><p>Les lieux de naissance français incluent les communes recensées par la DREES dans le fichier des maternités (2013 à 2024). Les coordonnées repèrent la commune. Les villes et leurs coordonnées proviennent de GeoNames (CC BY 4.0). Les pays et territoires suivent ISO 3166-1, avec le Kosovo en complément.</p><p>Soleil et Lune selon Meeus, 60 termes pour la longitude lunaire. Orbites de Standish, temps de lumière, précession et nutation. Les cinq corps externes reçoivent une correction héliocentrique par polynômes de Chebyshev ajustés aux résidus de Moshier.</p><p>Référentiel tropical apparent. Vitesse sur un jour centré. Le modèle solaire place le Soleil sur l’écliptique. Les éphémérides sont approximatives, de 1900 à 2050.</p><p>Orbes maximales : conjonction et opposition 8°, carré et trigone 6,5°, sextile 5°. Poids = 1 − orbe / maximum, doublé pour les transits lents.</p>${be("Exécuter le banc de test", "debug")}<div id="benchresult" role="status"></div></details><p class="note"><a style="color:var(--gold)" href="confidentialite.html">Confidentialité</a></p>${he("Revenir à l’accueil", "intro")}`
   );
 }
 let derniereMaj = new Date(),
@@ -2450,12 +2527,12 @@ function _e(e) {
         (E = e.target.checked),
         void (F()
           ? (se.textContent = E
-              ? "Profil enregistré dans ce navigateur."
+              ? "Profil enregistré sur cet appareil."
               : "Copie locale effacée. Le profil reste ouvert jusqu’au rechargement.")
           : ((E = a),
             (e.target.checked = a),
             (se.textContent =
-              "Impossible de modifier la sauvegarde dans ce navigateur.")))
+              "Impossible de modifier la sauvegarde sur cet appareil.")))
       );
     }
     const a = e.target.dataset.pref;
@@ -2561,7 +2638,7 @@ function _e(e) {
           return (
             (E = e),
             void (document.querySelector("#formmsg").textContent =
-              "Le navigateur a empêché l’effacement de la copie locale.")
+              "L’appareil a empêché l’effacement de la copie locale.")
           );
         _e("theme");
       }
@@ -2678,18 +2755,24 @@ function _e(e) {
           break;
         }
         case "export": {
-          const e = URL.createObjectURL(
-              new Blob(
-                [
-                  JSON.stringify(
-                    { profile: I, partner: N, proches, natal: K, other: Q, notes: D },
-                    null,
-                    2,
-                  ),
-                ],
-                { type: "application/json" },
+          const fichier = new File(
+            [
+              JSON.stringify(
+                { profile: I, partner: N, proches, natal: K, other: Q, notes: D },
+                null,
+                2,
               ),
-            ),
+            ],
+            "astra-profils.json",
+            { type: "application/json" },
+          );
+          if (natif) {
+            navigator.share({ files: [fichier] }).catch((erreur) => {
+              if ("AbortError" !== erreur.name) se.textContent = "Export impossible pour le moment.";
+            });
+            break;
+          }
+          const e = URL.createObjectURL(fichier),
             a = document.createElement("a");
           ((a.href = e),
             (a.download = "astra-profils.json"),
@@ -2713,11 +2796,13 @@ function _e(e) {
           try {
             localStorage.removeItem(T);
             delete Je.signe;
+            delete Je.matin;
+            planifierMatin();
             signeChoisi = null;
             localStorage.setItem($e, JSON.stringify(Je));
           } catch {
             se.textContent =
-              "Effacement du stockage impossible dans ce navigateur.";
+              "Effacement du stockage impossible sur cet appareil.";
             break;
           }
           ((I = N = K = Q = null),
@@ -3606,12 +3691,13 @@ function vueSignes() {
   if (null === choix)
     return (
       page +
-      '<p class="quiet">Choisis ton signe pour lire ton horoscope. Aucune donnée de naissance n’est nécessaire.</p>'
+      '<p class="quiet">Choisis ton signe pour lire ton horoscope. Aucune donnée de naissance n’est nécessaire.</p>' +
+      vueMatin()
     );
   const l = lectureSigne(choix, signeJour);
   return (
     page +
-    `<section class="card signeTete"><div>${luneImage(c.phase, 220)}</div><div><h2>${A[choix]}</h2><small>${MOIS_SIGNES[choix]} · signe de ${["Feu", "Terre", "Air", "Eau"][choix % 4]}</small><p class="quiet">Lune en ${A[signeDe(c.lon[1])]}</p></div><p>${l.humeur}</p></section>` +
+    `<section class="card signeTete"><div>${luneImage(c.phase, 220)}</div><div><h2>${A[choix]}</h2><small>${MOIS_SIGNES[choix]} · signe ${["de Feu", "de Terre", "d’Air", "d’Eau"][choix % 4]}</small><p class="quiet">Lune en ${A[signeDe(c.lon[1])]}</p></div><p>${l.humeur}</p></section>` +
     l.domaines
       .map(
         (d) =>
@@ -3620,7 +3706,8 @@ function vueSignes() {
       .join("") +
     be("Créer mon image à partager", "imageSigne", "primary large") +
     `<p id="imageEtat" class="quiet" role="status"></p><p class="note">Lis aussi le signe de ton ascendant, il complète la lecture. ${I ? "Ton onglet Jour va plus loin : il part de ton thème complet." : "Pour un horoscope vraiment personnel, crée ton thème avec ta date et ton lieu de naissance."}</p>` +
-    (I ? "" : he("Créer mon thème", "naissance"))
+    (I ? "" : he("Créer mon thème", "naissance")) +
+    vueMatin()
   );
 }
 
@@ -3910,7 +3997,7 @@ async function creerImage({ titre, sousTitre, phase, phrase, lignes }) {
   if (etat) etat.textContent = "Image enregistrée dans tes téléchargements.";
 }
 const dateLongue = (d) =>
-  O(d, { weekday: "long", day: "numeric", month: "long" });
+  O(d, { weekday: "long", day: "numeric", month: "long" }).replace(" 1 ", " 1er ");
 document.addEventListener("click", (ev) => {
   const bouton = ev.target.closest("button");
   if (!bouton) return;
@@ -4262,9 +4349,116 @@ document.addEventListener("click", (ev) => {
   }
 });
 
+/* ---------- Horoscope du matin ---------- */
+// Notifications préparées par l'appareil lui-même, sans serveur : 60 jours d'avance
+// (iPhone en garde 64 au plus), refaites à chaque ouverture de l'appli.
+const JOURS_MATIN = 60;
+let refusMatin = false,
+  suiteMatin = Promise.resolve();
+function messagesMatin({ heure: h0, signe }, maintenant = new Date()) {
+  const [hh, mm] = h0.split(":").map(Number),
+    debut = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate()),
+    phases = new Map(
+      evenementsCiel(debut, JOURS_MATIN + 2)
+        .filter((x) => "phase" === x.genre && (x.eclipse || x.phase % 180 === 0))
+        .map((x) => [H(x.quand), x]),
+    ),
+    messages = [];
+  for (let k = 0; messages.length < JOURS_MATIN; k++) {
+    const at = new Date(debut.getFullYear(), debut.getMonth(), debut.getDate() + k, hh, mm);
+    if (at <= maintenant) continue;
+    const l = lectureSigne(signe, k),
+      phase = phases.get(H(at)),
+      // La Lune reste deux ou trois jours dans un signe : ensuite, un conseil du jour.
+      d = l.domaines[k % 3],
+      texte = l.humeur === lectureSigne(signe, k - 1).humeur ? d.titre + " : " + d.piste : l.humeur;
+    messages.push({
+      id: messages.length + 1,
+      title: A[signe] + ", ton " + dateLongue(at),
+      body: (phase ? phase.titre + " " + heure(phase.quand) + ". " : "") + texte,
+      schedule: { at, allowWhileIdle: true },
+      channelId: "matin",
+      extra: { signe },
+    });
+  }
+  return messages;
+}
+// L'une après l'autre : deux réglages rapprochés ne doivent pas se mélanger.
+function planifierMatin(demander = false) {
+  const n = natif?.LocalNotifications;
+  if (!n) return suiteMatin;
+  return (suiteMatin = suiteMatin.then(async () => {
+    try {
+      const attente = (await n.getPending()).notifications;
+      if (attente.length) await n.cancel({ notifications: attente.map(({ id }) => ({ id })) });
+      if (!Je.matin) return void (refusMatin = false);
+      refusMatin = "granted" !== (await (demander ? n.requestPermissions() : n.checkPermissions())).display;
+      if (refusMatin) return;
+      if (surAndroid) await n.createChannel({ id: "matin", name: "Horoscope du matin", importance: 3 });
+      await n.schedule({ notifications: messagesMatin(Je.matin) });
+    } catch (erreur) {
+      console.warn("Notification du matin", erreur);
+      if (demander) se.textContent = "La notification n’a pas pu être programmée. Réessaie.";
+    }
+  }).then(() => {
+    const etat = document.querySelector("#matinEtat");
+    if (etat) etat.textContent = etatMatin();
+  }));
+}
+const etatMatin = () =>
+  !Je.matin
+    ? "Un court message chaque matin, préparé sur ton téléphone. Rien n’est envoyé."
+    : refusMatin
+      ? "Les notifications sont bloquées pour Astra. Autorise-les dans les réglages du téléphone, puis reviens ici."
+      : "C’est prêt : prochain message à " + Je.matin.heure.replace(/^0/, "").replace(":", " h ") + ".";
+function vueMatin() {
+  if (!natif) return "";
+  const signe = Je.matin?.signe ?? (I && !G ? signeDe(K.pos[0]) : (signeChoisi ?? 0));
+  return `<section class="card formgrid" id="matin"><h2>Mon horoscope du matin</h2><label class="check"><input type="checkbox" id="matinActif" ${Je.matin ? "checked" : ""}>Recevoir une notification chaque matin</label><div class="fields"><label>Heure<input type="time" id="matinHeure" value="${Je.matin?.heure ?? "08:00"}" required></label><label>Signe<select id="matinSigne">${A.map((nom, i) => `<option value="${i}" ${i === signe ? "selected" : ""}>${nom}</option>`).join("")}</select></label></div><p id="matinEtat" class="quiet" role="status">${etatMatin()}</p></section>`;
+}
+const inviteMatin = () =>
+  natif && !Je.matin ? be("Recevoir mon horoscope chaque matin", "matinVoir") : "";
+if (natif) {
+  document.addEventListener("change", ({ target: c }) => {
+    if (!c.closest("#matin")) return;
+    const actif = oe.querySelector("#matinActif").checked,
+      h0 = oe.querySelector("#matinHeure").value;
+    if (actif && !h0) return;
+    const avant = !!Je.matin;
+    if (actif) Je.matin = { heure: h0, signe: +oe.querySelector("#matinSigne").value };
+    else delete Je.matin;
+    try {
+      localStorage.setItem($e, JSON.stringify(Je));
+    } catch {}
+    if (actif || avant) planifierMatin(actif);
+  });
+  document.addEventListener("click", (ev) => {
+    if (!ev.target.closest("[data-act=matinVoir]")) return;
+    _e("signes");
+    oe.querySelector("#matin").scrollIntoView({ block: "center" });
+    oe.querySelector("#matinActif").focus({ preventScroll: true });
+  });
+  // Toucher la notification ouvre la lecture complète du même signe.
+  natif.LocalNotifications.addListener("localNotificationActionPerformed", ({ notification: m }) => {
+    if (!A[m.extra?.signe]) return;
+    signeChoisi = m.extra.signe;
+    signeJour = 0;
+    _e("signes");
+  });
+  // Bouton Retour d'Android.
+  if (surAndroid)
+    natif.App.addListener("backButton", () => {
+      if ("naissance" === ue || "partenaire" === ue) _e(ce);
+      else if (ue === (I ? "jour" : "intro") || "intro" === ue) natif.App.minimizeApp();
+      else _e(I ? "jour" : "intro");
+    });
+  document.addEventListener("visibilitychange", () => document.hidden || planifierMatin());
+  planifierMatin();
+}
+
 /* ---------- Sans réseau ---------- */
 // Le site garde une copie de l'appli sur l'appareil. Rien n'est envoyé.
-if ("https:" === location.protocol)
+if (!natif && "https:" === location.protocol)
   navigator.serviceWorker?.register("sw.js").catch(() => {});
 
 for (const evenement of ["pageshow", "focus", "online"])
